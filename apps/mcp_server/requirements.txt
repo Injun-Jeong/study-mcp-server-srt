@@ -1,0 +1,6 @@
+fastapi
+uvicorn[standard]
+
+# redis 메시지 큐를 통한 비동기 작업 처리
+redis
+pydantic-settings

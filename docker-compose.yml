@@ -1,0 +1,39 @@
+version: '3.8'
+
+services:
+  # Redis 서비스 정의
+  redis:
+    image: redis:latest
+    container_name: train_redis
+    ports:
+      - "6379:6379"
+    restart: always
+
+  # FastAPI API 서버 서비스 정의
+  api-server:
+    build: .  # 현재 디렉터리의 Dockerfile을 사용하여 이미지를 빌드
+    container_name: train_api_server
+    command: uvicorn apps.mcp_server.src.main:app --host 0.0.0.0 --port 8000 --reload
+    ports:
+      - "8000:8000"
+    volumes:
+      - .:/app  # 로컬 코드를 컨테이너와 동기화 (코드 수정 시 자동 재시작)
+    depends_on:
+      - redis   # redis 서비스가 시작된 후에 실행
+    environment:
+      - REDIS_HOST=redis # .env 파일 대신 여기서 직접 환경변수 주입
+      - REDIS_PORT=6379
+
+  # 크롤링 워커 서비스 정의
+  worker:
+    build: .  # api-server와 동일한 이미지를 사용
+    container_name: train_worker
+    command: python apps/crawling_worker/src/worker.py
+    volumes:
+      - .:/app  # 로컬 코드 변경 시 워커도 다시 시작해야 함 (개발 편의성)
+    depends_on:
+      - redis
+    environment:
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+    restart: on-failure # 워커가 에러로 종료되면 자동으로 재시작
