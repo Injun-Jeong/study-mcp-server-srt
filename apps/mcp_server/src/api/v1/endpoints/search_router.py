@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 
 import os
 import sys
+
 current_file_path = os.path.abspath(__file__)
 project_root = os.path.abspath(os.path.join(current_file_path, '..', '..', '..', '..', '..'))
 if project_root not in sys.path:
@@ -19,7 +20,6 @@ from packages.config.config import settings
 router = APIRouter(
     tags=["Train Ticket Search Tool"],
 )
-
 
 redis_conn = redis.Redis(
     host=settings.REDIS_HOST,
@@ -38,6 +38,7 @@ class SearchRequest(BaseModel):
     arr_station: str = Field(..., description="열차가 도착하는 역 이름. 예: '부산', '동대구'", examples=["부산"])
     dep_date: str = Field(..., description="조회할 출발 날짜. 반드시 'YYYY-MM-DD' 형식이어야 합니다.", examples=["2025-09-23"])
 
+
 class CheckSeatAvailabilityResponse(BaseModel):
     """
     /check-seat-availability 도구의 실행 요청에 대한 응답입니다.
@@ -46,10 +47,12 @@ class CheckSeatAvailabilityResponse(BaseModel):
     result_id: str = Field(..., description="생성된 작업의 고유 ID. 이 ID를 사용하여 /results/{result_id} 도구로 결과를 조회할 수 있습니다.")
     status: str = Field("PENDING", description="현재 작업 상태. 'PENDING'은 '처리 중'을 의미합니다.")
 
+
 class SeatInfo(BaseModel):
     """좌석 등급별 예매 가능 여부"""
     special: str = Field(..., description="특실 좌석 상태. '예약가능' 또는 '매진'.")
     general: str = Field(..., description="일반실 좌석 상태. '예약가능' 또는 '매진'.")
+
 
 class TrainInfo(BaseModel):
     """개별 열차의 상세 정보"""
@@ -62,6 +65,7 @@ class TrainInfo(BaseModel):
     duration: str = Field(..., description="소요 시간")
     seats: SeatInfo = Field(..., description="좌석 등급별 예매 가능 여부")
     booking_url: str = Field(..., description="예매 페이지 URL")
+
 
 class GetResultResponse(BaseModel):
     """
@@ -96,6 +100,7 @@ def check_seat_availability(request: SearchRequest):
     }
     redis_conn.lpush('crawling_queue', json.dumps(task))
     return CheckSeatAvailabilityResponse(result_id=result_id)
+
 
 @router.get(
     "/results/{result_id}",
